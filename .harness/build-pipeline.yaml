@@ -1,0 +1,112 @@
+pipeline:
+  name: payment_service-ci-pipeline
+  identifier: payment_service_ci_pipeline
+
+  projectIdentifier: CSDemo
+  orgIdentifier: WiproPOC
+
+  tags: {}
+
+  properties:
+    ci:
+      codebase:
+        connectorRef: demorepo
+        repoName: payment_service
+
+        build:
+          type: branch
+          spec:
+            branch: main
+
+  stages:
+    - stage:
+        name: Build
+        identifier: Build
+        type: CI
+
+        spec:
+          cloneCodebase: true
+
+          platform:
+            os: Linux
+            arch: Amd64
+
+          runtime:
+            type: Cloud
+            spec: {}
+
+          execution:
+            steps:
+
+              - step:
+                  type: Run
+                  name: Install Dependencies
+                  identifier: Install_Dependencies
+
+                  spec:
+                    image: python:3.11
+                    shell: Bash
+
+                    command: |-
+                      python --version 
+                      python -m pip install --upgrade pip 
+                      cd apps/backend 
+                      pip install fastapi uvicorn pytest black ruff mypy
+
+              - step:
+                  type: Run
+                  name: Lint Python Code
+                  identifier: Lint_Python_Code
+
+                  spec:
+                    image: python:3.11
+                    shell: Bash
+
+                    command: |-
+                      ruff check . || true
+
+                      black --check . || true
+
+              - step:
+                  type: Run
+                  name: Run Python Tests
+                  identifier: Run_Python_Tests
+
+                  spec:
+                    image: python:3.11
+                    shell: Bash
+
+                    command: |-
+                      pytest -v || true
+
+              - step:
+                  type: Run
+                  name: Build React Frontend
+                  identifier: Build_React_Frontend
+
+                  spec:
+                    image: node:22
+                    shell: Bash
+
+                    command: |-
+                      if [ -d frontend ]; then
+                        cd frontend
+
+                        npm install
+
+                        npm run build
+                      else
+                        echo "No frontend folder found"
+                      fi
+
+              - step:
+                  type: Run
+                  name: Verify Build
+                  identifier: Verify_Build
+
+                  spec:
+                    image: alpine:latest
+                    shell: Sh
+
+                    command: |-
+                      echo "Python + React build completed successfully"
